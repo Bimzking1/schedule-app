@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>My Schedule</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #edf1f0;
+        --ink: #17262b;
+        --mute: #9aa6a4;
+        --rule: #c6cfcd;
+        --paper: #fff;
+        --acc: #1f4e5f;
+        --bad: #b3261e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.4 Figtree,
+          system-ui,
+          sans-serif;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 2px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .wrap {
+        width: 100%;
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 12px;
+      }
+      header {
+        padding-top: max(10px, env(safe-area-inset-top));
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      h1 {
+        margin: 0;
+        font:
+          700 22px/1.1 "Bricolage Grotesque",
+          sans-serif;
+      }
+      .ctl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 8px 0;
+      }
+      .segc {
+        display: inline-flex;
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        overflow: hidden;
+        background: var(--paper);
+      }
+      .segc button {
+        border: 0;
+        background: none;
+        padding: 6px 10px;
+      }
+      .segc button.on {
+        background: var(--ink);
+        color: #fff;
+      }
+      .btn {
+        border: 1px solid var(--rule);
+        background: var(--paper);
+        border-radius: 8px;
+        padding: 6px 12px;
+      }
+      .btn.pri,
+      button.pri {
+        background: var(--acc);
+        border-color: var(--acc);
+        color: #fff;
+      }
+      .own {
+        display: none;
+      }
+      body.owner .own {
+        display: inline-block;
+      }
+      #legend {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        font-size: 13px;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 99px;
+        padding: 2px 10px 2px 6px;
+      }
+      .chip i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      #dow {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        text-align: center;
+        font-size: 12px;
+        color: var(--mute);
+        padding-bottom: 4px;
+      }
+      #sc {
+        flex: 1;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      #cal {
+        position: relative;
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 12px 40px;
+      }
+      .mh {
+        margin: 0;
+        padding: 14px 2px 6px;
+        font:
+          700 22px "Bricolage Grotesque",
+          sans-serif;
+      }
+      .mb {
+        scroll-snap-align: start;
+      }
+      #sc.snap {
+        scroll-snap-type: y proximity;
+      }
+      .week {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        border-left: 1px solid var(--rule);
+      }
+      .mb .week:last-of-type {
+        border-bottom: 1px solid var(--rule);
+      }
+      .day {
+        position: relative;
+        height: var(--ch, 70px);
+        background-color: var(--paper);
+        border-top: 1px solid var(--rule);
+        border-right: 1px solid var(--rule);
+        overflow: hidden;
+        cursor: pointer;
+        background-image: repeating-linear-gradient(
+          to bottom,
+          transparent 0,
+          transparent calc(25% - 1px),
+          rgba(23, 38, 43, 0.08) calc(25% - 1px),
+          rgba(23, 38, 43, 0.08) 25%
+        );
+      }
+      .day.blank {
+        background: none;
+        border-color: transparent;
+        cursor: default;
+        pointer-events: none;
+      }
+      .mb .week:first-of-type .day.blank {
+        border-top-color: transparent;
+      }
+      .n {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        z-index: 2;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 0 4px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.8);
+      }
+      .day.today .n {
+        background: var(--ink);
+        color: #fff;
+      }
+      .seg {
+        position: absolute;
+        display: block;
+      }
+      .day:hover {
+        box-shadow: inset 0 0 0 2px var(--acc);
+      }
+      .ov {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: rgba(10, 20, 24, 0.45);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .sheet {
+        background: var(--paper);
+        width: min(520px, 100%);
+        max-height: 90dvh;
+        overflow: auto;
+        border-radius: 16px 16px 0 0;
+        padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+      }
+      @media (min-width: 640px) {
+        .ov {
+          align-items: center;
+        }
+        .sheet {
+          border-radius: 14px;
+        }
+      }
+      .sheet h3 {
+        margin: 0 0 10px;
+        font:
+          700 20px "Bricolage Grotesque",
+          sans-serif;
+      }
+      .sheet label {
+        display: block;
+        font-size: 13px;
+        color: #4a5b60;
+        margin: 8px 0;
+      }
+      .sheet input:not([type="checkbox"]):not([type="color"]),
+      .sheet select {
+        display: block;
+        width: 100%;
+        margin-top: 3px;
+        padding: 8px;
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink);
+      }
+      .sheet label.chk {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 14px;
+        color: var(--ink);
+      }
+      .r2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .act {
+        display: flex;
+        gap: 8px;
+        margin-top: 14px;
+        flex-wrap: wrap;
+      }
+      .act button,
+      .lrow button {
+        border: 1px solid var(--rule);
+        background: #fff;
+        border-radius: 8px;
+        padding: 8px 14px;
+      }
+      .act .pri {
+        background: var(--acc);
+        color: #fff;
+        border-color: var(--acc);
+      }
+      .dng {
+        color: var(--bad);
+      }
+      .item {
+        display: flex;
+        gap: 10px;
+        padding: 10px 0;
+        border-top: 1px solid var(--rule);
+      }
+      .item b {
+        display: block;
+      }
+      .bar {
+        width: 6px;
+        border-radius: 3px;
+        flex: none;
+      }
+      .item small {
+        color: #5b6b70;
+      }
+      .item .edit {
+        margin-left: auto;
+        align-self: flex-start;
+      }
+      .lrow {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin: 8px 0;
+      }
+      .lrow input[type="color"] {
+        width: 42px;
+        height: 38px;
+        padding: 0;
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        background: none;
+      }
+      .lrow input[type="text"] {
+        flex: 1;
+        min-width: 0;
+        padding: 8px;
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+      }
+      .err {
+        color: var(--bad);
+        font-size: 13px;
+        min-height: 18px;
+      }
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: 20px;
+        transform: translateX(-50%);
+        background: var(--ink);
+        color: #fff;
+        padding: 8px 14px;
+        border-radius: 8px;
+        z-index: 30;
+        display: none;
+        max-width: 90%;
+      }
+      #demo {
+        background: #fff3cd;
+        font-size: 12px;
+        padding: 4px 12px;
+        text-align: center;
+      }
+      @media (max-width: 480px) {
+        h1 {
+          font-size: 19px;
+        }
+        .btn,
+        .segc button {
+          padding: 6px 8px;
+          font-size: 14px;
+        }
+        .mh {
+          font-size: 19px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+    <style id="fs"></style>
+  </head>
+  <body>
+    <div id="demo" hidden>
+      Demo mode: set API_URL in index.html to use your Google Sheet. Owner password in demo: demo
+    </div>
+    <header class="wrap">
+      <div class="top">
+        <h1 id="ttl">My Schedule</h1>
+        <button class="btn" id="login">Owner login</button>
+      </div>
+      <div class="ctl">
+        <div class="segc" data-k="months"><button data-v="1">1 month</button><button data-v="2">2 months</button></div>
+        <div class="segc" data-k="layout">
+          <button data-v="separated">Separated</button><button data-v="connected">Connected</button>
+        </div>
+        <button class="btn" id="today">Today</button>
+        <button class="btn pri own" id="add">+ Agenda</button>
+        <button class="btn own" id="labels">Labels</button>
+      </div>
+      <div id="legend"></div>
+      <div id="dow">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+    </header>
+    <main id="sc"><div id="cal"></div></main>
+    <div id="toast"></div>
+    <div class="ov" id="ov" hidden><div class="sheet" id="sheet"></div></div>
+
+    <script>
+      /* ====== CONFIG: paste your Apps Script Web App URL here ====== */
+      const API_URL = 'https://script.googleusercontent.com/macros/echo?user_content_key=AYwcFur0zgbVBscI0qQAxHytiqxZaItMwQ-Dau4bFHAxjMV9w9nDLdgiAZ9JorHCE4WU6bTKQ2Y12gm3uygKrJcs62QrarJ9CNLX6TcNu1vJ4w5RGQJ9DK0xER7Nj-_MPMn-G5kv2OIla6IEGMhYRmVc1ZG_XwqM6kG2JQGog0uA8YfSxBrXB81XWa7BOY6BAHuwp_nX6V7ZuiD1PF2VvfPkh4YBoQpIuXX_CIn7_V2azHImyX1t4EcfQHZJXJRsziy31FruNt_Mr34iylWKgCMjFvynJPNAvA&lib=MQy-B09LAcpzJw2kfOnyhiIMq_-zDKNIr';
+      /* ============================================================== */
+      const DEMO = API_URL.startsWith("PASTE");
+      const $ = (s) => document.querySelector(s),
+        sc = $("#sc"),
+        cal = $("#cal");
+      const pad = (n) => String(n).padStart(2, "0");
+      const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const parse = (s) => {
+        const [a, b, c] = s.split("-").map(Number);
+        return new Date(a, b - 1, c);
+      };
+      const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+      const mins = (t) => {
+        const [h, m] = t.split(":").map(Number);
+        return h * 60 + m;
+      };
+      const esc = (s) =>
+        String(s == null ? "" : s).replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
+        );
+      const mName = (y, m) => new Date(y, m, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+      const ls = (k, v) => {
+        try {
+          if (v === undefined) return localStorage.getItem(k);
+          localStorage.setItem(k, v);
+        } catch (e) {}
+      };
+      const TODAY = ymd(new Date());
+      let S = {
+        labels: [],
+        agendas: [],
+        pw: "",
+        owner: false,
+        months: +ls("months") || 1,
+        layout: ls("layout") || "connected",
+        focus: TODAY.slice(0, 7),
+      };
+      try {
+        S.pw = sessionStorage.getItem("pw") || "";
+      } catch (e) {}
+      let MAP = {},
+        ROWS = [],
+        lastF = "";
+
+      /* ---------- API ---------- */
+      const mk = (o, d) => Object.assign({ id: "d" + Math.random().toString(36).slice(2, 7) }, o, d);
+      const DB = {
+        labels: [
+          { id: "l1", name: "Unavailable - with friend A", color: "#E53935", order: 1 },
+          { id: "l2", name: "Unavailable - other plans", color: "#8E44AD", order: 2 },
+          { id: "l3", name: "50:50 - not sure yet", color: "#F4C20D", order: 3 },
+          { id: "l4", name: "Available - I can go with you", color: "#2EAA5B", order: 4 },
+        ],
+        agendas: [
+          mk({
+            startDate: ymd(addDays(new Date(), 1)),
+            endDate: ymd(addDays(new Date(), 1)),
+            allDay: true,
+            labelId: "l2",
+            title: "Family day",
+            place: "Home",
+            hideDetails: false,
+          }),
+          mk({
+            startDate: ymd(addDays(new Date(), 3)),
+            endDate: ymd(addDays(new Date(), 3)),
+            allDay: false,
+            startTime: "15:00",
+            endTime: "17:00",
+            labelId: "l3",
+            title: "Coffee?",
+            place: "Kemang",
+            hideDetails: false,
+          }),
+          mk({
+            startDate: ymd(addDays(new Date(), 3)),
+            endDate: ymd(addDays(new Date(), 3)),
+            allDay: false,
+            startTime: "19:00",
+            endTime: "22:00",
+            labelId: "l4",
+            title: "Dinner",
+            place: "SCBD",
+            hideDetails: false,
+          }),
+        ],
+      };
+      function demo(a, p) {
+        if (a === "login" && S.pw !== "demo") throw new Error('Wrong password (demo password is "demo")');
+        const up = (arr, o) => {
+          if (!o.id) o.id = "n" + Math.random().toString(36).slice(2, 7);
+          const i = arr.findIndex((x) => x.id === o.id);
+          i < 0 ? arr.push(o) : (arr[i] = o);
+        };
+        if (a === "saveLabel") up(DB.labels, p.label);
+        if (a === "deleteLabel") {
+          if (DB.agendas.some((x) => x.labelId === p.id))
+            throw new Error("This label is used by some agendas. Delete or change them first.");
+          DB.labels = DB.labels.filter((x) => x.id !== p.id);
+        }
+        if (a === "saveAgenda") {
+          p.agenda.endDate = p.agenda.endDate || p.agenda.startDate;
+          up(DB.agendas, p.agenda);
+        }
+        if (a === "deleteAgenda") DB.agendas = DB.agendas.filter((x) => x.id !== p.id);
+        return JSON.parse(JSON.stringify(DB));
+      }
+      async function api(action, payload = {}) {
+        if (DEMO) return demo(action, payload);
+        const r =
+          action === "read"
+            ? await fetch(API_URL)
+            : await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({ action, password: S.pw, ...payload }),
+              });
+        const j = await r.json();
+        if (!j.ok) throw new Error(j.error);
+        return j.data;
+      }
+      function setData(d) {
+        S.labels = d.labels;
+        S.agendas = d.agendas;
+        if (!S.owner) ls("cache", JSON.stringify(d));
+        render(true);
+      }
+      async function refresh() {
+        try {
+          const d = await api(S.pw ? "readAll" : "read");
+          S.owner = !!S.pw;
+          document.body.classList.toggle("owner", S.owner);
+          $("#login").textContent = S.owner ? "Log out" : "Owner login";
+          setData(d);
+        } catch (e) {
+          if (S.pw) {
+            logout(true);
+            return refresh();
+          }
+          toast(e.message);
+        }
+      }
+      async function write(action, payload) {
+        try {
+          setData(await api(action, payload));
+          return true;
+        } catch (e) {
+          toast(e.message);
+          return false;
+        }
+      }
+      function logout(quiet) {
+        S.pw = "";
+        S.owner = false;
+        try {
+          sessionStorage.removeItem("pw");
+        } catch (e) {}
+        if (!quiet) refresh();
+      }
+
+      /* ---------- calendar ---------- */
+      function layout(segs) {
+        segs.sort((x, y) => x.s - y.s || y.e - x.e);
+        let cl = [],
+          end = 0;
+        const flush = () => {
+          const n = Math.max(1, ...cl.map((x) => x.lane + 1));
+          cl.forEach((x) => (x.n = n));
+          cl = [];
+        };
+        for (const g of segs) {
+          if (cl.length && g.s >= end) flush();
+          if (!cl.length) end = 0;
+          const used = new Set(cl.filter((x) => x.e > g.s).map((x) => x.lane));
+          let l = 0;
+          while (used.has(l)) l++;
+          g.lane = l;
+          cl.push(g);
+          end = Math.max(end, g.e);
+        }
+        flush();
+      }
+      function timeText(a, k) {
+        if (a.allDay) return "All day";
+        if (a.startDate === a.endDate) return `${a.startTime}-${a.endTime}`;
+        return k === a.startDate ? `from ${a.startTime}` : k === a.endDate ? `until ${a.endTime}` : "All day";
+      }
+      function cell(d) {
+        const k = ymd(d),
+          segs = MAP[k] || [];
+        return `<div class="day${k === TODAY ? " today" : ""}" data-d="${k}" data-m="${k.slice(0, 7)}"><span class="n">${d.getDate()}</span>${segs
+          .map(
+            (g) =>
+              `<i class="seg" title="${esc(g.t)}" style="top:${g.s / 14.4}%;height:${Math.max((g.e - g.s) / 14.4, 1.5)}%;left:${(g.lane / g.n) * 100}%;width:${100 / g.n}%;background:${g.c}"></i>`
+          )
+          .join("")}</div>`;
+      }
+      function build() {
+        MAP = {};
+        const lab = Object.fromEntries(S.labels.map((l) => [l.id, l]));
+        S.agendas.forEach((a) => {
+          const l = lab[a.labelId],
+            end = a.endDate || a.startDate;
+          for (let d = parse(a.startDate), i = 0; ymd(d) <= end && i < 400; d = addDays(d, 1), i++) {
+            const k = ymd(d);
+            let s = 0,
+              e = 1440;
+            if (!a.allDay) {
+              if (k === a.startDate) s = mins(a.startTime);
+              if (k === end) e = mins(a.endTime);
+            }
+            (MAP[k] = MAP[k] || []).push({
+              s,
+              e,
+              c: l ? l.color : "#999",
+              t: `${l ? l.name : "?"} - ${timeText(a, k)}${a.title ? " - " + a.title : ""}`,
+            });
+          }
+        });
+        Object.values(MAP).forEach(layout);
+        const now = new Date(),
+          start = new Date(now.getFullYear(), now.getMonth() - 12, 1),
+          end = new Date(now.getFullYear(), now.getMonth() + 25, 0),
+          h = [];
+        if (S.layout === "connected") {
+          for (let d = addDays(start, -((start.getDay() + 6) % 7)); d <= end; d = addDays(d, 7)) {
+            const wk = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(d, i)),
+              f = wk.find((x) => x.getDate() === 1);
+            if (f) h.push(`<h2 class="mh" id="m-${ymd(f).slice(0, 7)}">${mName(f.getFullYear(), f.getMonth())}</h2>`);
+            h.push(`<div class="week" data-m="${ymd(wk[3]).slice(0, 7)}">${wk.map(cell).join("")}</div>`);
+          }
+        } else {
+          for (let m = new Date(start); m <= end; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+            const y = m.getFullYear(),
+              mo = m.getMonth(),
+              n = new Date(y, mo + 1, 0).getDate(),
+              off = (m.getDay() + 6) % 7,
+              key = ymd(m).slice(0, 7);
+            const cs = Array(off).fill('<div class="day blank"></div>');
+            for (let i = 1; i <= n; i++) cs.push(cell(new Date(y, mo, i)));
+            while (cs.length % 7) cs.push('<div class="day blank"></div>');
+            let w = "";
+            for (let i = 0; i < cs.length; i += 7) w += `<div class="week">${cs.slice(i, i + 7).join("")}</div>`;
+            h.push(
+              `<section class="mb" id="m-${key}" data-m="${key}"><h2 class="mh">${mName(y, mo)}</h2>${w}</section>`
+            );
+          }
+        }
+        cal.innerHTML = h.join("");
+        ROWS = [...cal.querySelectorAll(S.layout === "connected" ? ".week" : ".mb")];
+        sc.classList.toggle("snap", S.layout === "separated");
+        $("#legend").innerHTML = S.labels
+          .map((l) => `<span class="chip"><i style="background:${l.color}"></i>${esc(l.name)}</span>`)
+          .join("");
+      }
+      function setCH() {
+        cal.style.setProperty(
+          "--ch",
+          Math.max(36, Math.floor((sc.clientHeight - S.months * 44) / (S.months === 1 ? 6 : 11))) + "px"
+        );
+      }
+      function goTo(key, smooth) {
+        const el = document.getElementById("m-" + key);
+        if (el) sc.scrollTo({ top: el.offsetTop, behavior: smooth ? "smooth" : "auto" });
+      }
+      function updateFocus() {
+        const y = sc.scrollTop + sc.clientHeight * 0.3;
+        const r = ROWS.find((el) => el.offsetTop + el.offsetHeight > y) || ROWS[ROWS.length - 1];
+        if (!r) return;
+        const f = r.dataset.m;
+        if (f === lastF) return;
+        lastF = f;
+        S.focus = f;
+        const [y0, m0] = f.split("-").map(Number),
+          keys = [f];
+        if (S.months === 2) {
+          const n = new Date(y0, m0, 1);
+          keys.push(ymd(n).slice(0, 7));
+        }
+        $("#ttl").textContent =
+          S.months === 1
+            ? mName(y0, m0 - 1)
+            : `${new Date(y0, m0 - 1, 1).toLocaleDateString("en-GB", { month: "short" })} - ${mName(parse(keys[1] + "-01").getFullYear(), parse(keys[1] + "-01").getMonth())}`;
+        const sel = ".day" + keys.map((k) => `:not([data-m="${k}"])`).join("");
+        $("#fs").textContent =
+          S.layout === "connected"
+            ? `${sel}{background-color:#F4F6F5}${sel} .n{color:var(--mute);background:none}${sel} .seg{opacity:.45}`
+            : "";
+      }
+      function render(keep) {
+        const top = sc.scrollTop;
+        lastF = "";
+        build();
+        setCH();
+        document
+          .querySelectorAll(".segc")
+          .forEach((g) =>
+            g
+              .querySelectorAll("button")
+              .forEach((b) => b.classList.toggle("on", String(S[g.dataset.k]) === b.dataset.v))
+          );
+        if (keep) sc.scrollTop = top;
+        else goTo(S.focus);
+        updateFocus();
+      }
+
+      /* ---------- modals ---------- */
+      const ov = $("#ov"),
+        sheet = $("#sheet");
+      function modal(html) {
+        sheet.innerHTML = html;
+        ov.hidden = false;
+      }
+      function close() {
+        ov.hidden = true;
+        sheet.innerHTML = "";
+      }
+      ov.addEventListener("click", (e) => {
+        if (e.target === ov || e.target.closest("[data-close]")) close();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") close();
+      });
+      function toast(m) {
+        const t = $("#toast");
+        t.textContent = m;
+        t.style.display = "block";
+        clearTimeout(toast.t);
+        toast.t = setTimeout(() => (t.style.display = "none"), 3500);
+      }
+
+      function dayModal(k) {
+        const lab = Object.fromEntries(S.labels.map((l) => [l.id, l]));
+        const list = S.agendas
+          .filter((a) => a.startDate <= k && k <= (a.endDate || a.startDate))
+          .sort((a, b) => (a.allDay ? "" : a.startTime).localeCompare(b.allDay ? "" : b.startTime));
+        const dt = parse(k).toLocaleDateString("en-GB", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        });
+        modal(`<h3>${dt}</h3>${
+          list.length
+            ? list
+                .map((a) => {
+                  const l = lab[a.labelId] || { name: "?", color: "#999" };
+                  return `<div class="item"><span class="bar" style="background:${l.color}"></span><div><b>${esc(l.name)}</b>
+    <small>${timeText(a, k)}${a.startDate !== a.endDate ? ` (${a.startDate} to ${a.endDate})` : ""}</small>
+    ${a.title ? `<div>${esc(a.title)}</div>` : ""}${a.place ? `<small>at ${esc(a.place)}</small>` : ""}${a.hideDetails && !S.owner ? "<small>Details hidden</small>" : ""}</div>
+    ${S.owner ? `<button class="btn edit" data-edit="${a.id}">Edit</button>` : ""}</div>`;
+                })
+                .join("")
+            : "<p>Nothing planned. This day is free.</p>"
+        }
+    <div class="act">${S.owner ? `<button class="pri" data-new="${k}">+ Add agenda</button>` : ""}<button data-close>Close</button></div>`);
+        sheet
+          .querySelectorAll("[data-edit]")
+          .forEach((b) => (b.onclick = () => agendaForm(S.agendas.find((a) => a.id === b.dataset.edit))));
+        const nb = sheet.querySelector("[data-new]");
+        if (nb) nb.onclick = () => agendaForm(null, k);
+      }
+      function agendaForm(a, date) {
+        if (!S.labels.length) return toast("Create a label first.");
+        a = a || {
+          startDate: date || TODAY,
+          endDate: date || TODAY,
+          allDay: true,
+          startTime: "09:00",
+          endTime: "10:00",
+          labelId: S.labels[0].id,
+          place: "",
+          title: "",
+          hideDetails: false,
+        };
+        modal(`<h3>${a.id ? "Edit agenda" : "New agenda"}</h3><form id="af">
+  <label>Label<select name="labelId">${S.labels.map((l) => `<option value="${l.id}" ${l.id === a.labelId ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>
+  <label>Title (optional)<input name="title" value="${esc(a.title)}" maxlength="200"></label>
+  <div class="r2"><label>From<input type="date" name="startDate" required value="${a.startDate}"></label><label>To<input type="date" name="endDate" required value="${a.endDate || a.startDate}"></label></div>
+  <label class="chk"><input type="checkbox" name="allDay" ${a.allDay ? "checked" : ""}> All day</label>
+  <div class="r2" id="tm" ${a.allDay ? "hidden" : ""}><label>Start time<input type="time" name="startTime" value="${a.startTime || "09:00"}"></label><label>End time<input type="time" name="endTime" value="${a.endTime || "10:00"}"></label></div>
+  <label>Place<input name="place" value="${esc(a.place)}" maxlength="200"></label>
+  <label class="chk"><input type="checkbox" name="hideDetails" ${a.hideDetails ? "checked" : ""}> Hide title and place from viewers</label>
+  <div class="err" id="er"></div>
+  <div class="act"><button class="pri" type="submit">Save</button>${a.id ? '<button type="button" class="dng" id="del">Delete</button>' : ""}<button type="button" data-close>Cancel</button></div></form>`);
+        const f = $("#af");
+        f.allDay.onchange = () => ($("#tm").hidden = f.allDay.checked);
+        f.onsubmit = async (e) => {
+          e.preventDefault();
+          const o = {
+            id: a.id,
+            labelId: f.labelId.value,
+            title: f.title.value,
+            startDate: f.startDate.value,
+            endDate: f.endDate.value || f.startDate.value,
+            allDay: f.allDay.checked,
+            startTime: f.startTime.value,
+            endTime: f.endTime.value,
+            place: f.place.value,
+            hideDetails: f.hideDetails.checked,
+          };
+          if (o.endDate < o.startDate) return ($("#er").textContent = "End date must not be before start date.");
+          if (!o.allDay && o.startDate === o.endDate && o.endTime <= o.startTime)
+            return ($("#er").textContent = "End time must be after start time.");
+          if (await write("saveAgenda", { agenda: o })) close();
+        };
+        const d = $("#del");
+        if (d)
+          d.onclick = async () => {
+            if (confirm("Delete this agenda?") && (await write("deleteAgenda", { id: a.id }))) close();
+          };
+      }
+      function labelsModal() {
+        const row = (
+          l
+        ) => `<div class="lrow" data-id="${l.id || ""}"><input type="color" value="${l.color}"><input type="text" value="${esc(l.name)}" maxlength="60" placeholder="Label name">
+    <button data-act="save">Save</button>${l.id ? '<button data-act="del" class="dng">Delete</button>' : ""}</div>`;
+        modal(`<h3>Labels</h3>${S.labels.map(row).join("")}<p style="margin:14px 0 0;font-size:13px">New label</p>${row({ color: "#2F80ED", name: "" })}
+    <div class="act"><button data-close>Close</button></div>`);
+        sheet.onclick = async (e) => {
+          const b = e.target.closest("[data-act]");
+          if (!b) return;
+          const r = b.closest(".lrow"),
+            id = r.dataset.id;
+          if (b.dataset.act === "save") {
+            const name = r.querySelector("[type=text]").value.trim();
+            if (!name) return toast("Label name is required.");
+            if (
+              await write("saveLabel", {
+                label: { id: id || undefined, name, color: r.querySelector("[type=color]").value },
+              })
+            )
+              labelsModal();
+          } else if (confirm("Delete this label?") && (await write("deleteLabel", { id }))) labelsModal();
+        };
+      }
+      function loginModal() {
+        modal(`<h3>Owner login</h3><form id="lf"><label>Password<input type="password" name="pw" autocomplete="current-password" required></label>
+    <div class="err" id="er"></div><div class="act"><button class="pri" type="submit">Log in</button><button type="button" data-close>Cancel</button></div></form>`);
+        $("#lf").pw.focus();
+        $("#lf").onsubmit = async (e) => {
+          e.preventDefault();
+          S.pw = e.target.pw.value;
+          try {
+            await api("login");
+            try {
+              sessionStorage.setItem("pw", S.pw);
+            } catch (x) {}
+            close();
+            refresh();
+          } catch (x) {
+            S.pw = "";
+            $("#er").textContent = x.message;
+          }
+        };
+      }
+
+      /* ---------- wiring ---------- */
+      cal.addEventListener("click", (e) => {
+        const d = e.target.closest(".day[data-d]");
+        if (d) dayModal(d.dataset.d);
+      });
+      document.querySelectorAll(".segc").forEach((g) =>
+        g.addEventListener("click", (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          S[g.dataset.k] = g.dataset.k === "months" ? +b.dataset.v : b.dataset.v;
+          ls(g.dataset.k, S[g.dataset.k]);
+          render(false);
+        })
+      );
+      $("#today").onclick = () => goTo(TODAY.slice(0, 7), true);
+      $("#login").onclick = () => (S.owner ? logout() : loginModal());
+      $("#add").onclick = () => agendaForm(null, TODAY);
+      $("#labels").onclick = labelsModal;
+      let tick = 0;
+      sc.addEventListener(
+        "scroll",
+        () => {
+          if (!tick)
+            tick = requestAnimationFrame(() => {
+              tick = 0;
+              updateFocus();
+            });
+        },
+        { passive: true }
+      );
+      addEventListener("resize", () => {
+        setCH();
+        updateFocus();
+      });
+
+      if (DEMO) $("#demo").hidden = false;
+      try {
+        const c = ls("cache");
+        if (c && !DEMO) {
+          const d = JSON.parse(c);
+          S.labels = d.labels;
+          S.agendas = d.agendas;
+        }
+      } catch (e) {}
+      render(false);
+      requestAnimationFrame(() => goTo(TODAY.slice(0, 7)));
+      refresh();
+    </script>
+  </body>
+</html>
